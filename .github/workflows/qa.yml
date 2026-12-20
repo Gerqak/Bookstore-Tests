@@ -1,0 +1,68 @@
+name: Bookstore acceptance tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      bookstore_ref:
+        description: Bookstore branch, tag or commit to test
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out tests
+        uses: actions/checkout@v6
+        with:
+          path: Bookstore-Tests
+          persist-credentials: false
+
+      - name: Check out the application
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ vars.BOOKSTORE_REPOSITORY || 'Gerqak/Bookstore' }}
+          ref: ${{ inputs.bookstore_ref || vars.BOOKSTORE_REF || 'main' }}
+          path: Bookstore
+          persist-credentials: false
+
+      - name: Record the application revision
+        run: git -C Bookstore log -1 --format=%H
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: Bookstore-Tests/requirements.txt
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install test dependencies and Chromium
+        working-directory: Bookstore-Tests
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps --only-shell chromium
+
+      - name: Run HTTP and Chromium tests
+        working-directory: Bookstore-Tests
+        run: python run.py -q
+
+      - name: Save Allure and JUnit results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bookstore-results-${{ github.run_attempt }}
+          path: |
+            Bookstore-Tests/reports/*/allure-report/index.html
+            Bookstore-Tests/reports/*/junit.xml
+          if-no-files-found: warn
+          retention-days: 14

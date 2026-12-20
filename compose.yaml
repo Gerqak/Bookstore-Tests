@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: qa
+      POSTGRES_USER: qa
+      POSTGRES_PASSWORD: ${QA_DB_PASSWORD:?Run python3 run.py}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "qa", "-d", "qa"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build: ${QA_STORE_DIR:?Run python3 run.py}
+    ports:
+      - "127.0.0.1::8000"
+    environment:
+      DJANGO_SECRET_KEY: ${QA_DJANGO_KEY:?Run python3 run.py}
+      DJANGO_DEBUG: "True"
+      DJANGO_ALLOWED_HOSTS: 127.0.0.1
+      DJANGO_SUPERUSER_PASSWORD: ${QA_ADMIN_PASSWORD:?Run python3 run.py}
+      BOOKSTORE_TIME_ZONE: UTC
+      POSTGRES_DB: qa
+      POSTGRES_USER: qa
+      POSTGRES_HOST: db
+      POSTGRES_PASSWORD: ${QA_DB_PASSWORD:?Run python3 run.py}
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        python manage.py migrate --noinput
+        python manage.py createsuperuser --noinput --username qa_admin --email admin@example.com
+        exec python manage.py runserver 0.0.0.0:8000 --noreload
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/login/', timeout=3)"]
+      interval: 2s
+      timeout: 4s
+      retries: 40
