@@ -49,4 +49,4 @@ For API tests only, you can skip Java and the Chromium download. Run `python -m 
 
 After `python run.py -q`, open `reports/<run>/allure-report/index.html` in your browser. Allure shows the HTTP steps. If a browser test fails, the suite tries to attach a screenshot.
 
-I set up [GitHub Actions](.github/workflows/qa.yml) to run the suite on pushes and pull requests and save the Allure and JUnit reports. It uses `Gerqak/Bookstore` on `main` by default. The first run on GitHub is still pending.
+I set up [GitHub Actions](.github/workflows/qa.yml) to run the suite on pushes and pull requests and save the Allure and JUnit reports. It uses `Gerqak/Bookstore` on `main` by default and pins the runner to Ubuntu 24.04 for compatibility with the current Playwright version.
