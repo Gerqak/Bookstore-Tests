@@ -16,12 +16,6 @@ In the [API test](tests/api/test_sales.py), I use two Python threads to send bot
 
 The [browser test](tests/ui/test_staff.py) is a little different. I leave the checkout page open and sell the book through the API. When the seller clicks **Record sale**, they should see “This book is out of stock.” I check the sales history again to make sure there’s still just one receipt.
 
-## What else do I test?
-
-- [Accounts](tests/api/test_accounts.py) — can a seller see someone else’s sales? What if two people register with the same username?
-- [Inventory](tests/api/test_inventory.py) — can two books share a title? Does a rejected edit leave the price and stock alone?
-- [Reports](tests/api/test_reports.py) — does changing a book’s cost affect past profit? What happens when you cancel a sale?
-
 ## Quick start
 
 You’ll need Python 3.13, Docker with Compose and Java 17+ for the Allure report. Start Docker first. If you already have both projects side by side, skip the two `git clone` commands.
